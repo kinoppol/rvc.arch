@@ -7,6 +7,8 @@ declare(strict_types=1);
  * - adds users.status (pending | approved | suspended), backfilled from the old
  *   `active` column, then drops `active`
  * - creates the settings table and seeds require_approval = '1'
+ * - adds the RVC-ONE link columns users.oa_user_id / oa_status / oa_synced_at
+ *   and makes users.email nullable
  *
  * Safe to run multiple times. Run:  php migrate.php   (or open in a browser)
  * Fresh installs via install.php already include these — this is only for upgrades.
@@ -64,6 +66,29 @@ try {
     $pdo->prepare('INSERT IGNORE INTO settings (setting_key, setting_value) VALUES (?, ?)')
         ->execute(['require_approval', '1']);
     $log('✓ สร้างตาราง settings และตั้งค่า require_approval');
+
+    // 4. RVC-ONE link columns; email becomes optional (SSO/sync users may have none)
+    $nullable = $pdo->prepare(
+        "SELECT is_nullable FROM information_schema.columns
+         WHERE table_schema = ? AND table_name = 'users' AND column_name = 'email'"
+    );
+    $nullable->execute([$dbName]);
+    if ($nullable->fetchColumn() === 'NO') {
+        $pdo->exec('ALTER TABLE users MODIFY email VARCHAR(255) DEFAULT NULL');
+        $log('✓ users.email เป็นค่าว่างได้');
+    }
+    foreach ([
+        'oa_user_id'   => 'ADD COLUMN oa_user_id INT DEFAULT NULL UNIQUE AFTER status',
+        'oa_status'    => 'ADD COLUMN oa_status VARCHAR(20) DEFAULT NULL AFTER oa_user_id',
+        'oa_synced_at' => 'ADD COLUMN oa_synced_at TIMESTAMP NULL DEFAULT NULL AFTER oa_status',
+    ] as $col => $ddl) {
+        if (!$hasColumn($pdo, $dbName, 'users', $col)) {
+            $pdo->exec('ALTER TABLE users ' . $ddl);
+            $log("✓ เพิ่มคอลัมน์ users.{$col}");
+        } else {
+            $log("• users.{$col} มีอยู่แล้ว");
+        }
+    }
 
     $log('');
     $log('=== ปรับปรุงฐานข้อมูลเรียบร้อย ===');

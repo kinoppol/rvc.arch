@@ -29,14 +29,19 @@ CREATE TABLE categories (
 
 -- ---- users (ผู้ใช้งาน) ------------------------------------------
 --  role: ผู้ดูแลระบบ | ครู | ตัวแทนนักศึกษา
+--  oa_*: link to RVC-ONE (SSO + user sync). RVC-ONE-only accounts have an
+--        empty password_hash (no local password) and may have no email.
 CREATE TABLE users (
   id             INT AUTO_INCREMENT PRIMARY KEY,
   name           VARCHAR(255)  NOT NULL,
-  email          VARCHAR(255)  NOT NULL UNIQUE,
+  email          VARCHAR(255)  DEFAULT NULL UNIQUE,
   password_hash  VARCHAR(255)  NOT NULL,
   role           VARCHAR(50)   NOT NULL DEFAULT 'ครู',
   dept           VARCHAR(255)  DEFAULT NULL,
   status         VARCHAR(20)   NOT NULL DEFAULT 'approved',  -- pending | approved | suspended
+  oa_user_id     INT           DEFAULT NULL UNIQUE,          -- RVC-ONE user id
+  oa_status      VARCHAR(20)   DEFAULT NULL,                 -- last RVC-ONE status: active | suspended
+  oa_synced_at   TIMESTAMP     NULL DEFAULT NULL,
   created_at     TIMESTAMP     NOT NULL DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 

@@ -13,3 +13,6 @@
 Thumbs.db
 .DS_Store
 *.log
+
+# RVC-ONE user-sync run lock
+/storage/*.lock

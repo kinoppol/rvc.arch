@@ -27,6 +27,18 @@ final class Auth
             return 'suspended';
         }
 
+        self::loginUser($user);
+        return 'ok';
+    }
+
+    /**
+     * Start a session for an already-authenticated users row (password or RVC-ONE SSO).
+     * Callers must check the account status first.
+     *
+     * @param array<string,mixed> $user
+     */
+    public static function loginUser(array $user, bool $viaSso = false): void
+    {
         session_regenerate_id(true);
         $_SESSION['user'] = [
             'id'    => (int) $user['id'],
@@ -34,8 +46,8 @@ final class Auth
             'email' => $user['email'],
             'role'  => $user['role'],
             'dept'  => $user['dept'],
+            'sso'   => $viaSso,
         ];
-        return 'ok';
     }
 
     public static function logout(): void

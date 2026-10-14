@@ -9,10 +9,16 @@ $labelStyle = 'display:block;font-size:12.5px;font-weight:600;color:var(--muted)
     <span style="width:48px;height:48px;border-radius:50%;background:var(--primary);color:#fff;display:grid;place-items:center;font-weight:600;font-size:16px;flex:none"><?= h(name_initial($user['name'])) ?></span>
     <div>
       <div style="font-weight:600;font-size:15px"><?= h($user['name']) ?></div>
-      <div style="font-size:12.5px;color:var(--muted)"><?= h($user['email']) ?> · <?= h($user['role']) ?></div>
+      <div style="font-size:12.5px;color:var(--muted)"><?= h(implode(' · ', array_filter([$user['email'] ?? '', $user['role']]))) ?></div>
     </div>
   </div>
 
+  <?php if ($ssoOnly ?? false): ?>
+  <div style="background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:22px;box-shadow:var(--shadow);font-size:14px;line-height:1.7">
+    <div style="font-weight:700;font-size:15px;margin-bottom:8px">รหัสผ่าน</div>
+    บัญชีนี้เข้าสู่ระบบผ่าน <b>RVC-ONE</b> — จัดการรหัสผ่านได้ที่ระบบ RVC-ONE
+  </div>
+  <?php else: ?>
   <!-- change password -->
   <form method="post" action="<?= h(url('account/password')) ?>" style="background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:22px;box-shadow:var(--shadow)">
     <?= csrf_field() ?>
@@ -29,4 +35,5 @@ $labelStyle = 'display:block;font-size:12.5px;font-weight:600;color:var(--muted)
 
     <button type="submit" style="background:var(--primary);color:#fff;border:none;border-radius:10px;padding:12px 22px;font-weight:600;font-size:14px;cursor:pointer">บันทึกรหัสผ่านใหม่</button>
   </form>
+  <?php endif; ?>
 </div>

@@ -32,6 +32,17 @@
    > สำหรับนักพัฒนา: `php install.php` (CLI) จะใช้ค่าจาก `config/config.php` ที่มีอยู่ พร้อมข้อมูลตัวอย่างและผู้ดูแล `somchai@rvc.ac.th` / `admin1234`
 5. เปิดใช้งานที่ **http://your-host/rvc.arch/** และ **ลบไฟล์ `install.php`** ออกหลังติดตั้งเสร็จ
 
+### เชื่อมต่อ RVC-ONE (SSO + ซิงค์ผู้ใช้)
+
+- **เข้าสู่ระบบผ่าน RVC-ONE** — ปุ่ม «ลงชื่อเข้าใช้ผ่านระบบ RVC-ONE» ที่หน้าเข้าสู่ระบบ
+  - URL เริ่ม SSO ของแอป (กรอกในหน้าแก้ไขแอปของ RVC-ONE): **`https://arch.rvc.ac.th/web/sso/login`**
+  - Callback (redirect_uri ที่ลงทะเบียน): `https://arch.rvc.ac.th/web/callback`
+  - ค่าเชื่อมต่ออยู่ที่ [`config/oa.php`](config/oa.php) — แก้ทับได้ใน `config/config.php` คีย์ `oa`
+- **ซิงค์ผู้ใช้** — ตั้ง `client_secret` ก่อน (ใน `config/config.php` → `'oa' => ['client_secret' => '...']` หรือ env `OA_CLIENT_SECRET`) แล้ว
+  - `php sync_users.php` ดึงเฉพาะที่เปลี่ยน · `php sync_users.php --full` ดึงทั้งหมดใหม่
+  - deploy workflow ติดตั้ง cron ให้รันทุก 30 นาที (log ที่ `storage/oa_sync.log`) และผู้ดูแลกด «ซิงค์ตอนนี้» ได้ที่หน้าจัดการผู้ใช้
+- ฐานข้อมูลเดิมต้องรัน `php migrate.php` เพื่อเพิ่มคอลัมน์ `users.oa_user_id` ฯลฯ (deploy workflow รันให้อัตโนมัติ)
+
 ### เข้าสู่ระบบผู้ดูแล (ข้อมูลตัวอย่าง)
 
 | อีเมล | รหัสผ่าน |

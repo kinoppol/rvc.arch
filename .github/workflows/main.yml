@@ -23,3 +23,6 @@ jobs:
             # ปรับปรุงโครงสร้างฐานข้อมูลอัตโนมัติ (idempotent — รันซ้ำได้ปลอดภัย)
             # ต้องมี config/config.php บนเซิร์ฟเวอร์ก่อน (สร้างครั้งแรกด้วย install.php)
             php migrate.php
+            # ซิงค์ผู้ใช้จาก RVC-ONE ทุก 30 นาที — ติดตั้ง/อัปเดต cron ของผู้ใช้ deploy (idempotent)
+            # ต้องตั้ง oa.client_secret ใน config/config.php บนเซิร์ฟเวอร์ (cron ไม่เห็นตัวแปร env ของเว็บ)
+            ( crontab -l 2>/dev/null | grep -v 'php sync_users.php' ; echo "0,30 * * * * cd $(pwd) && php sync_users.php >> storage/oa_sync.log 2>&1" ) | crontab -

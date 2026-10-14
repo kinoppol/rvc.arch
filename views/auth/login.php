@@ -17,6 +17,8 @@ $inputStyle = 'width:100%;border:1px solid var(--border);border-radius:9px;paddi
       <input type="password" name="password" required placeholder="••••••••" style="<?= $inputStyle ?>;margin-bottom:22px"/>
       <button type="submit" style="width:100%;background:var(--primary);color:#fff;border:none;border-radius:11px;padding:13px;font-weight:600;font-size:15px;cursor:pointer">เข้าสู่ระบบ</button>
     </form>
+    <div style="display:flex;align-items:center;gap:12px;margin:18px 0;color:var(--faint);font-size:12.5px"><span style="flex:1;height:1px;background:var(--border)"></span>หรือ<span style="flex:1;height:1px;background:var(--border)"></span></div>
+    <a href="<?= h(url('sso/login')) ?>" style="display:block;text-align:center;background:var(--surface);color:var(--primary-text);border:1px solid var(--border);border-radius:11px;padding:13px;font-weight:600;font-size:15px;text-decoration:none;box-shadow:var(--shadow)">ลงชื่อเข้าใช้ผ่านระบบ RVC-ONE</a>
     <div style="text-align:center;margin-top:18px;font-size:13px;color:var(--muted)">
       ยังไม่มีบัญชี? <a href="<?= h(url('register')) ?>" style="color:var(--primary-text);font-weight:600;text-decoration:none">สมัครสมาชิก</a>
       <span style="margin:0 8px;color:var(--faint)">·</span>

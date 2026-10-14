@@ -23,7 +23,8 @@ final class AccountController
 
     public function show(): void
     {
-        App::render('account', [], $this->layoutVars());
+        $row = $this->repo->findUserById((int) (Auth::user()['id'] ?? 0));
+        App::render('account', ['ssoOnly' => $row && $row['password_hash'] === ''], $this->layoutVars());
     }
 
     public function changePassword(): void
@@ -35,6 +36,10 @@ final class AccountController
         $confirm = (string) ($_POST['confirm'] ?? '');
 
         $user = $this->repo->findUserById($uid);
+        if ($user && $user['password_hash'] === '') {
+            flash('บัญชีนี้เข้าสู่ระบบผ่าน RVC-ONE — เปลี่ยนรหัสผ่านได้ที่ระบบ RVC-ONE', 'error');
+            redirect('account');
+        }
         if (!$user || !password_verify($current, $user['password_hash'])) {
             flash('รหัสผ่านปัจจุบันไม่ถูกต้อง', 'error');
             redirect('account');

@@ -1,5 +1,5 @@
 <?php
-/** @var array $users @var array $depts @var array $roles @var bool $requireApproval @var int $pendingCount */
+/** @var array $users @var array $depts @var array $roles @var bool $requireApproval @var int $pendingCount @var ?array $lastSync @var bool $syncReady */
 $inputStyle = 'width:100%;border:1px solid var(--border);border-radius:9px;padding:10px 12px;font-size:14px;background:var(--surface-2);color:var(--text);outline:none';
 $iconBtn = 'width:32px;height:32px;border-radius:8px;border:1px solid var(--border);background:var(--surface);color:var(--muted);cursor:pointer;font-size:13px;margin-left:5px';
 $showAdd = isset($_GET['add']);
@@ -24,6 +24,34 @@ $me = (int) (Auth::user()['id'] ?? 0);
     </label>
     <noscript><button type="submit" style="background:var(--primary);color:#fff;border:none;border-radius:9px;padding:9px 14px;font-weight:600;font-size:13px;cursor:pointer">บันทึก</button></noscript>
   </form>
+
+  <!-- RVC-ONE user sync -->
+  <div style="background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:18px 20px;box-shadow:var(--shadow);margin-bottom:16px;display:flex;align-items:center;gap:16px;flex-wrap:wrap">
+    <div style="flex:1;min-width:240px">
+      <div style="font-weight:600;font-size:14.5px">ซิงค์ผู้ใช้จาก RVC-ONE</div>
+      <div style="font-size:12.5px;color:var(--muted);margin-top:2px">
+        <?php if (!$syncReady): ?>
+          ยังไม่ได้ตั้งค่า client_secret (ตัวแปร OA_CLIENT_SECRET หรือ config.php → oa.client_secret)
+        <?php elseif (!$lastSync): ?>
+          ยังไม่เคยซิงค์ — ครั้งแรกจะดึงผู้ใช้ทั้งหมด
+        <?php else: ?>
+          ล่าสุด <?= h(date('d/m/Y H:i', strtotime((string) $lastSync['at']))) ?> ·
+          <?php if ($lastSync['ok']): ?>
+            <span style="color:var(--ok);font-weight:600">สำเร็จ</span> ทั้งหมด <?= (int) $lastSync['total'] ?> · เพิ่ม <?= (int) $lastSync['added'] ?> · อัปเดต <?= (int) $lastSync['updated'] ?> · ระงับ <?= (int) $lastSync['suspended'] ?>
+          <?php else: ?>
+            <span style="color:var(--danger);font-weight:600">ล้มเหลว</span> <?= h((string) $lastSync['error']) ?>
+          <?php endif; ?>
+        <?php endif; ?>
+      </div>
+    </div>
+    <?php if ($syncReady): ?>
+      <form method="post" action="<?= h(url('admin/users/sync')) ?>" style="display:flex;gap:8px">
+        <?= csrf_field() ?>
+        <button type="submit" style="background:var(--primary);color:#fff;border:none;border-radius:9px;padding:9px 14px;font-weight:600;font-size:13px;cursor:pointer">ซิงค์ตอนนี้</button>
+        <button type="submit" name="full" value="1" onclick="return confirm('ดึงผู้ใช้ทั้งหมดจาก RVC-ONE ใหม่?')" style="background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:9px;padding:9px 14px;font-weight:600;font-size:13px;cursor:pointer">ซิงค์ทั้งหมดใหม่</button>
+      </form>
+    <?php endif; ?>
+  </div>
 
   <?php if ($pendingCount > 0): ?>
     <div style="display:flex;align-items:center;gap:10px;background:var(--warn-soft);color:var(--warn);border-radius:12px;padding:12px 16px;margin-bottom:16px;font-size:13.5px;font-weight:600">
@@ -61,7 +89,7 @@ $me = (int) (Auth::user()['id'] ?? 0);
         <tbody>
           <?php foreach ($users as $u): ?>
             <tr style="border-top:1px solid var(--border-2);<?= $u['status'] === 'suspended' ? 'opacity:.6' : '' ?><?= $u['status'] === 'pending' ? 'background:color-mix(in srgb, var(--warn) 7%, transparent)' : '' ?>">
-              <td style="padding:13px 20px"><div style="display:flex;align-items:center;gap:11px"><span style="width:34px;height:34px;border-radius:50%;background:var(--primary-soft);color:var(--primary-text);display:grid;place-items:center;font-weight:600;font-size:12px;flex:none"><?= h($u['initial']) ?></span><div><div style="font-weight:500"><?= h($u['name']) ?></div><div style="font-size:11.5px;color:var(--muted)"><?= h($u['email']) ?></div></div></div></td>
+              <td style="padding:13px 20px"><div style="display:flex;align-items:center;gap:11px"><span style="width:34px;height:34px;border-radius:50%;background:var(--primary-soft);color:var(--primary-text);display:grid;place-items:center;font-weight:600;font-size:12px;flex:none"><?= h($u['initial']) ?></span><div><div style="font-weight:500"><?= h($u['name']) ?><?php if ($u['oa_user_id']): ?> <span title="เชื่อมกับ RVC-ONE #<?= (int) $u['oa_user_id'] ?>" style="font-size:10.5px;font-weight:600;padding:2px 7px;border-radius:999px;background:var(--info-soft);color:var(--info);margin-left:4px">RVC-ONE</span><?php endif; ?></div><div style="font-size:11.5px;color:var(--muted)"><?= h($u['email'] ?: '—') ?></div></div></div></td>
               <td style="padding:13px 12px"><span style="font-size:11.5px;font-weight:600;padding:4px 10px;border-radius:999px;background:<?= h($u['roleBg']) ?>;color:<?= h($u['roleFg']) ?>"><?= h($u['role']) ?></span></td>
               <td style="padding:13px 12px;color:var(--muted)"><?= h($u['dept'] ?: '—') ?></td>
               <td style="padding:13px 12px;text-align:center;font-weight:600"><?= (int) $u['count'] ?></td>

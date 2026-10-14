@@ -476,6 +476,11 @@ return [
         'upload_dir'       => __DIR__ . '/../storage/uploads',
         'max_upload_bytes' => 20 * 1024 * 1024,
     ],
+    // RVC-ONE — defaults in config/oa.php; secret for the User-sync API
+    // (or set the OA_CLIENT_SECRET environment variable instead).
+    'oa' => [
+        'client_secret' => '',
+    ],
 ];
 
 PHP;

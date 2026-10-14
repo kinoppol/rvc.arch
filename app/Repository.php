@@ -519,6 +519,108 @@ final class Repository
     }
 
     /* =====================================================
+     *  RVC-ONE users (SSO login + User-sync)
+     * ===================================================== */
+
+    /**
+     * Idempotent upsert of a RVC-ONE user keyed by users.oa_user_id.
+     *
+     * An unlinked local account with the same email is linked instead of duplicated.
+     * Remote "suspended" disables the account; when RVC-ONE re-activates someone it
+     * had suspended, the account is re-enabled — a local admin suspension (made while
+     * the remote status was active) is left alone. Role is set only on creation so an
+     * admin's promotion survives later syncs.
+     *
+     * @param array<string,mixed> $u user object from verify_token or the users API
+     * @return array{id:int,action:string,suspended:bool} action: added | updated | unchanged
+     */
+    public function upsertOaUser(array $u): array
+    {
+        $oaId = (int) ($u['id'] ?? 0);
+        if ($oaId <= 0) {
+            throw new InvalidArgumentException('RVC-ONE user has no id');
+        }
+        $name = trim(trim((string) ($u['first_name'] ?? '')) . ' ' . trim((string) ($u['last_name'] ?? '')));
+        $dept = trim((string) ($u['department'] ?? ''));
+        $email = trim((string) ($u['email'] ?? ''));
+        $email = filter_var($email, FILTER_VALIDATE_EMAIL) ? $email : '';
+        $remote = isset($u['status']) ? (string) $u['status'] : null; // absent in verify_token
+
+        $db = $this->db();
+        $row = $this->findUserByOaId($oaId);
+        if (!$row && $email !== '') {
+            $stmt = $db->prepare('SELECT * FROM users WHERE email = ? AND oa_user_id IS NULL');
+            $stmt->execute([$email]);
+            $row = $stmt->fetch() ?: null;
+        }
+        // keep the UNIQUE email intact: only take an address nobody else holds
+        if ($email !== '') {
+            $stmt = $db->prepare('SELECT id FROM users WHERE email = ? AND id <> ?');
+            $stmt->execute([$email, (int) ($row['id'] ?? 0)]);
+            if ($stmt->fetchColumn()) {
+                $email = '';
+            }
+        }
+
+        if (!$row) {
+            $status = $remote === 'suspended' ? 'suspended' : 'approved';
+            $db->prepare(
+                "INSERT INTO users (name, email, password_hash, role, dept, status, oa_user_id, oa_status, oa_synced_at)
+                 VALUES (?,?,'',?,?,?,?,?,NOW())"
+            )->execute([
+                $name !== '' ? $name : 'ผู้ใช้ RVC-ONE #' . $oaId,
+                $email !== '' ? $email : null,
+                ($u['user_type'] ?? '') === 'student' ? 'ตัวแทนนักศึกษา' : 'ครู',
+                $dept !== '' ? $dept : null,
+                $status,
+                $oaId,
+                $remote,
+            ]);
+            return ['id' => (int) $db->lastInsertId(), 'action' => 'added', 'suspended' => $status === 'suspended'];
+        }
+
+        $set = [];
+        if ($name !== '' && $name !== $row['name']) {
+            $set['name'] = $name;
+        }
+        if ($dept !== '' && $dept !== (string) $row['dept']) {
+            $set['dept'] = $dept;
+        }
+        if ($email !== '' && $email !== (string) $row['email']) {
+            $set['email'] = $email;
+        }
+        if ((int) $row['oa_user_id'] !== $oaId) {
+            $set['oa_user_id'] = $oaId;
+        }
+        if ($remote === 'suspended' && $row['status'] !== 'suspended') {
+            $set['status'] = 'suspended';
+        } elseif ($remote === 'active' && $row['oa_status'] === 'suspended' && $row['status'] === 'suspended') {
+            $set['status'] = 'approved';
+        }
+        if ($remote !== null && $remote !== $row['oa_status']) {
+            $set['oa_status'] = $remote;
+        }
+
+        $cols = array_map(static fn ($c) => "{$c} = ?", array_keys($set));
+        $cols[] = 'oa_synced_at = NOW()';
+        $db->prepare('UPDATE users SET ' . implode(', ', $cols) . ' WHERE id = ?')
+            ->execute([...array_values($set), (int) $row['id']]);
+
+        return [
+            'id'        => (int) $row['id'],
+            'action'    => $set ? 'updated' : 'unchanged',
+            'suspended' => ($set['status'] ?? null) === 'suspended',
+        ];
+    }
+
+    public function findUserByOaId(int $oaId): ?array
+    {
+        $stmt = $this->db()->prepare('SELECT * FROM users WHERE oa_user_id = ?');
+        $stmt->execute([$oaId]);
+        return $stmt->fetch() ?: null;
+    }
+
+    /* =====================================================
      *  Settings (key/value)
      * ===================================================== */
 

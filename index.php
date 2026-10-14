@@ -22,8 +22,11 @@ require __DIR__ . '/app/Auth.php';
 require __DIR__ . '/app/Repository.php';
 require __DIR__ . '/app/helpers.php';
 require __DIR__ . '/app/ResearchFormTrait.php';
+require __DIR__ . '/app/OaClient.php';
+require __DIR__ . '/app/UserSync.php';
 require __DIR__ . '/app/controllers/PublicController.php';
 require __DIR__ . '/app/controllers/AuthController.php';
+require __DIR__ . '/app/controllers/SsoController.php';
 require __DIR__ . '/app/controllers/AccountController.php';
 require __DIR__ . '/app/controllers/MemberController.php';
 require __DIR__ . '/app/controllers/AdminController.php';
@@ -56,6 +59,11 @@ $routes = [
     ['GET',  'register',                       [AuthController::class, 'showRegister']],
     ['POST', 'register',                       [AuthController::class, 'register']],
 
+    // RVC-ONE SSO — callback path must match the registered redirect_uri (config/oa.php)
+    ['GET',  'sso/login',                      [SsoController::class, 'start']],
+    ['POST', 'callback',                       [SsoController::class, 'callback']],
+    ['GET',  'callback',                       [SsoController::class, 'callbackGet']],
+
     // shared "my account" (any signed-in user)
     ['GET',  'account',                        [AccountController::class, 'show'],           'login'],
     ['POST', 'account/password',               [AccountController::class, 'changePassword'], 'login'],
@@ -86,6 +94,7 @@ $routes = [
     ['GET',  'admin/users',                   [AdminController::class, 'users'],            'admin'],
     ['POST', 'admin/users',                   [AdminController::class, 'addUser'],          'admin'],
     ['POST', 'admin/users/settings',          [AdminController::class, 'updateSettings'],   'admin'],
+    ['POST', 'admin/users/sync',              [AdminController::class, 'syncUsers'],        'admin'],
     ['POST', 'admin/users/{id}/approve',      [AdminController::class, 'approveUser'],       'admin'],
     ['POST', 'admin/users/{id}/suspend',      [AdminController::class, 'suspendUser'],       'admin'],
 ];

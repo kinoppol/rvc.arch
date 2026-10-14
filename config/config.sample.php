@@ -18,4 +18,9 @@ return [
         'upload_dir'       => __DIR__ . '/../storage/uploads',
         'max_upload_bytes' => 20 * 1024 * 1024, // 20 MB per PDF
     ],
+    // RVC-ONE SSO + user sync — defaults (endpoints, client_id, redirect_uri) live in
+    // config/oa.php; override any of them here. Secret: here or env OA_CLIENT_SECRET.
+    'oa' => [
+        'client_secret' => '',
+    ],
 ];

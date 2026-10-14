@@ -49,6 +49,22 @@ final class App
         return self::$config[$section] ?? null;
     }
 
+    /**
+     * RVC-ONE settings: committed defaults (config/oa.php) overridden by
+     * config.php 'oa', with client_secret taken from OA_CLIENT_SECRET when set.
+     *
+     * @return array<string,mixed>
+     */
+    public static function oa(): array
+    {
+        $cfg = array_merge(require dirname(__DIR__) . '/config/oa.php', self::$config['oa'] ?? []);
+        $secret = getenv('OA_CLIENT_SECRET');
+        if (is_string($secret) && $secret !== '') {
+            $cfg['client_secret'] = $secret;
+        }
+        return $cfg;
+    }
+
     /** Base URL path the app is mounted at, e.g. "/rvc.arch". */
     public static function basePath(): string
     {

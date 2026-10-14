@@ -196,7 +196,24 @@ final class AdminController
             'roles'           => ['ผู้ดูแลระบบ', 'ครู', 'ตัวแทนนักศึกษา'],
             'requireApproval' => $this->repo->requireApproval(),
             'pendingCount'    => $this->repo->pendingUsersCount(),
+            'lastSync'        => (new UserSync($this->repo, OaClient::fromConfig()))->lastRun(),
+            'syncReady'       => (string) (App::oa()['client_secret'] ?? '') !== '',
         ], $this->layoutVars('users', 'จัดการผู้ใช้งาน'));
+    }
+
+    /** Run the RVC-ONE user sync now (incremental, or full with full=1). */
+    public function syncUsers(): void
+    {
+        verify_csrf();
+        set_time_limit(300);
+        try {
+            $s = (new UserSync($this->repo, OaClient::fromConfig()))->run(isset($_POST['full']));
+            flash(sprintf('ซิงค์ผู้ใช้จาก RVC-ONE สำเร็จ — ทั้งหมด %d · เพิ่ม %d · อัปเดต %d · ระงับ %d',
+                $s['total'], $s['added'], $s['updated'], $s['suspended']));
+        } catch (Throwable $e) {
+            flash('ซิงค์ผู้ใช้ไม่สำเร็จ: ' . $e->getMessage(), 'error');
+        }
+        redirect('admin/users');
     }
 
     /** Toggle whether new self-registrations need admin approval. */
